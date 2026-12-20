@@ -605,7 +605,7 @@
     if (String(cf.name || '').trim() !== name)
       warnings.push(`Chart name was normalised to "${name}" (lowercase letters, digits and dashes).`);
     if (!SEMVER.test(version))
-      warnings.push(`Chart version "${version}" is not SemVer (for example 0.1.0); Helm will reject it.`);
+      warnings.push(`Chart version "${version}" is not strict SemVer (for example 0.1.0). Helm warns about loose versions such as "v1" and rejects ones it cannot parse.`);
 
     const wl = blocks.find(b => WORKLOAD_TYPES.includes(b.type)) || null;
     const has = {};
