@@ -1,0 +1,1706 @@
+<!DOCTYPE html>
+<html lang="en" data-theme-lock="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Helm Chart Generator — Dayan Raj Tools</title>
+  <meta name="description" content="Free online Helm chart generator. Drag and drop a workload, Service, Ingress, autoscaling, and more to generate a complete chart with Chart.yaml, values.yaml, and templates, then download it as a packaged .tgz.">
+  <link rel="canonical" href="https://www.dayanraj.com/tools/helm-chart/">
+
+  <meta property="og:title" content="Helm Chart Generator — Dayan Raj Tools">
+  <meta property="og:description" content="Free online Helm chart generator. Drag and drop a workload, Service, Ingress, autoscaling, and more to generate a complete chart with Chart.yaml, values.yaml, and templates, then download it as a packaged .tgz.">
+  <meta property="og:url" content="https://www.dayanraj.com/tools/helm-chart/">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://www.dayanraj.com/assets/img/og-default.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Helm Chart Generator — Dayan Raj Tools">
+  <meta name="twitter:description" content="Free online Helm chart generator. Drag and drop components to build Chart.yaml, values.yaml, and templates, then download a packaged chart.">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Helm Chart Generator",
+    "description": "Free online Helm chart generator. Drag and drop a workload, Service, Ingress, autoscaling, and more to generate a complete Helm chart and download it as a packaged .tgz.",
+    "url": "https://www.dayanraj.com/tools/helm-chart/",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Web",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "author": {
+      "@type": "Person",
+      "name": "Dayan Raj",
+      "url": "https://www.dayanraj.com"
+    }
+  }
+  </script>
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <script src="/assets/js/theme.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/assets/css/main.css">
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body { display: flex; flex-direction: column; min-height: 100vh; }
+
+    .tool-layout {
+      display: grid;
+      grid-template-columns: 245px 1fr 460px;
+      flex: 1;
+      min-height: 0;
+      height: calc(100vh - 57px);
+      overflow: hidden;
+    }
+
+    /* ── Palette ── */
+    .palette {
+      background: #f8f9fa;
+      border-right: 1px solid #dee2e6;
+      overflow-y: auto;
+      padding: 0.85rem;
+    }
+    .palette-heading { font-size: 0.82rem; font-weight: 700; margin-bottom: 0.5rem; }
+    .palette-section {
+      font-size: 0.67rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.07em; color: #6c757d; margin: 0.8rem 0 0.3rem;
+    }
+    .palette-item {
+      display: flex; flex-direction: row; align-items: center; gap: 0.45rem;
+      padding: 0.4rem 0.55rem; margin-bottom: 0.22rem;
+      border-radius: 0.35rem; border: 1px solid #dee2e6; background: #fff;
+      cursor: grab; font-size: 0.8rem; user-select: none;
+      transition: border-color 0.12s, box-shadow 0.12s;
+    }
+    .palette-item:hover { border-color: #0d6efd; box-shadow: 0 0 0 2px rgba(13,110,253,.13); }
+    .palette-item.dragging { opacity: 0.35; cursor: grabbing; }
+    .palette-item-name { flex: 1; font-size: 0.8rem; font-weight: 600; }
+    .palette-tip {
+      display: inline-flex; align-items: center; justify-content: center;
+      flex-shrink: 0; width: 15px; height: 15px; border-radius: 50%;
+      background: #e9ecef; color: #6c757d; font-size: 0.62rem; font-weight: 700;
+      cursor: help; line-height: 1; transition: background 0.12s, color 0.12s;
+    }
+    .palette-tip:hover { background: #0d6efd; color: #fff; }
+    .palette-doc {
+      display: inline-flex; align-items: center; justify-content: center;
+      flex-shrink: 0; width: 15px; height: 15px; border-radius: 0.2rem;
+      color: #adb5bd; text-decoration: none; transition: color 0.12s, background 0.12s;
+    }
+    .palette-doc:hover { color: #0d6efd; background: rgba(13,110,253,0.1); }
+    .palette-doc svg { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ── Canvas ── */
+    .canvas-area { overflow-y: auto; padding: 1.1rem; background: #fff; }
+    .drop-zone {
+      min-height: 180px; border: 2px dashed #dee2e6; border-radius: 0.5rem;
+      padding: 0.75rem; transition: border-color 0.12s, background 0.12s;
+    }
+    .drop-zone.drag-over { border-color: #0d6efd; background: rgba(13,110,253,.04); }
+    .canvas-empty { text-align: center; color: #adb5bd; padding: 1.6rem 1rem; pointer-events: none; }
+
+    /* ── Block cards ── */
+    .block-card {
+      border: 1px solid #dee2e6; border-radius: 0.45rem; margin-bottom: 0.6rem;
+      background: #fff; transition: border-color 0.12s, box-shadow 0.12s;
+    }
+    .block-card.selected { border-color: #0d6efd; box-shadow: 0 0 0 2px rgba(13,110,253,.18); }
+    .block-card-header {
+      display: flex; align-items: center; gap: 0.4rem; padding: 0.42rem 0.65rem;
+      background: #f8f9fa; border-bottom: 1px solid #dee2e6;
+      border-radius: 0.45rem 0.45rem 0 0; cursor: pointer; user-select: none;
+    }
+    .block-card.selected .block-card-header { background: #e8f0ff; border-bottom-color: #b6d0ff; }
+    .block-card-title { font-size: 0.8rem; font-weight: 600; flex: 1; }
+    .block-actions { display: flex; gap: 0.2rem; }
+    .blk-btn {
+      border: none; background: none; padding: 0.1rem 0.28rem; border-radius: 0.22rem;
+      color: #6c757d; cursor: pointer; font-size: 0.72rem; line-height: 1;
+    }
+    .blk-btn:hover { background: #e9ecef; color: #212529; }
+    .blk-btn.del:hover { background: #f8d7da; color: #842029; }
+    .block-body { padding: 0.65rem; }
+    .blk-field { margin-bottom: 0.45rem; }
+    .blk-field label { font-size: 0.72rem; font-weight: 500; color: #6c757d; display: block; margin-bottom: 0.15rem; }
+    .blk-field input, .blk-field select, .blk-field textarea { font-size: 0.78rem; padding: 0.28rem 0.45rem; }
+    .blk-field textarea { font-family: 'JetBrains Mono', monospace; }
+    .children-zone {
+      margin-top: 0.5rem; border: 1.5px dashed #dee2e6; border-radius: 0.35rem;
+      min-height: 52px; padding: 0.4rem; transition: border-color 0.12s, background 0.12s;
+    }
+    .children-zone.drag-over { border-color: #0d6efd; background: rgba(13,110,253,.04); }
+    .children-zone-hint { font-size: 0.68rem; color: #adb5bd; text-align: center; padding: 0.5rem 0; }
+
+    /* ── Type badges ── */
+    .tbadge {
+      font-size: 0.62rem; padding: 0.08rem 0.38rem; border-radius: 1rem;
+      font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; flex-shrink: 0;
+    }
+    .tb-chart          { background:#cfe2ff; color:#084298; }
+    .tb-dependency     { background:#e0e7ff; color:#3730a3; }
+    .tb-deployment     { background:#e2d9f3; color:#432874; }
+    .tb-statefulset    { background:#ede9fe; color:#4c1d95; }
+    .tb-daemonset      { background:#fae8ff; color:#701a75; }
+    .tb-cronjob        { background:#fef3c7; color:#78350f; }
+    .tb-envvar         { background:#fff3cd; color:#664d03; }
+    .tb-service        { background:#d1e7dd; color:#0a3622; }
+    .tb-ingress        { background:#d6eaf8; color:#154360; }
+    .tb-networkpolicy  { background:#fee2e2; color:#7f1d1d; }
+    .tb-hpa            { background:#fce4ec; color:#880e4f; }
+    .tb-pdb            { background:#e0f2fe; color:#075985; }
+    .tb-serviceaccount { background:#d1ecf1; color:#0c5460; }
+    .tb-configmap      { background:#fff3cd; color:#664d03; }
+    .tb-secret         { background:#f8d7da; color:#842029; }
+    .tb-pvc            { background:#ffe5d9; color:#7d3c0a; }
+    .tb-notes          { background:#e2e3e5; color:#41464b; }
+    .tb-test           { background:#d1fae5; color:#065f46; }
+
+    /* ── Chart output panel ── */
+    .config-panel {
+      display: flex; flex-direction: column; background: #1e1e2e; color: #cdd6f4;
+      border-left: 1px solid #313244; overflow: hidden;
+    }
+    .config-panel-head {
+      padding: 0.65rem 0.9rem; border-bottom: 1px solid #313244;
+      display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+    }
+    .config-panel-title { font-size: 0.8rem; font-weight: 600; color: #cba6f7; }
+    .file-list {
+      flex-shrink: 0; max-height: 38%; overflow-y: auto;
+      padding: 0.4rem 0.5rem; border-bottom: 1px solid #313244;
+    }
+    .file-dir, .file-item {
+      display: block; width: 100%; text-align: left;
+      font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+      font-size: 0.72rem; line-height: 1.5; padding: 0.1rem 0.5rem; border-radius: 0.25rem;
+    }
+    .file-dir { color: #7f849c; }
+    .file-item { border: 0; background: none; color: #a6adc8; cursor: pointer; }
+    .file-item:hover { background: #313244; }
+    .file-item.active { background: #45475a; color: #f5e0dc; }
+    .chart-warnings {
+      flex-shrink: 0; margin: 0; padding: 0.45rem 0.9rem 0.45rem 1.9rem;
+      border-bottom: 1px solid #313244; background: #2a2536; color: #f9e2af;
+      font-size: 0.72rem; line-height: 1.5; max-height: 22%; overflow-y: auto;
+    }
+    .chart-warnings:empty { display: none; }
+    .config-output {
+      flex: 1; overflow: auto; padding: 0.9rem 1rem; margin: 0;
+      font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+      font-size: 0.76rem; line-height: 1.72; background: transparent; color: inherit;
+      border: none; white-space: pre; tab-size: 2;
+    }
+    .config-footer {
+      padding: 0.6rem 0.9rem; border-top: 1px solid #313244;
+      display: flex; gap: 0.5rem; flex-shrink: 0; flex-wrap: wrap;
+    }
+    #toastContainer { position: fixed; bottom: 1rem; right: 1rem; z-index: 9999; }
+
+    @media (max-width: 991px) {
+      .tool-layout { grid-template-columns: 1fr; height: auto; overflow: auto; }
+      .config-panel { min-height: 420px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="wrap wrap--fluid header-inner">
+      <a class="brand" href="/"><span class="brand-mark">DR</span><span class="brand-name">Dayan Raj</span></a>
+      <div class="crumbs"><a href="/#tools">tools</a> / helm-chart-generator</div>
+      <nav class="site-nav" aria-label="Main">
+        <a href="/about.html">About</a>
+        <a href="/#tools">Tools</a>
+        <a href="https://github.com/koavan" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="tool-layout">
+    <div class="palette" id="palette"><div class="palette-heading">Components</div></div>
+
+    <div class="canvas-area">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <div>
+          <span class="fw-semibold" style="font-size:0.88rem;">Chart Canvas</span>
+          <span class="text-muted ms-2" style="font-size:0.75rem;">drag components from the left</span>
+        </div>
+        <button class="btn btn-sm btn-outline-danger" onclick="clearAll()">Clear all</button>
+      </div>
+      <div class="drop-zone" id="rootZone">
+        <div id="blockList"></div>
+        <div class="canvas-empty" id="canvasEmpty">
+          <div style="font-size:2.2rem;">⎈</div>
+          <div class="mt-2 fw-semibold">Drag a workload here to start</div>
+          <div class="small mt-1">Or pick a quick template from the left panel</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="config-panel">
+      <div class="config-panel-head">
+        <span class="config-panel-title" id="chartTitle">my-app/</span>
+        <span class="badge bg-secondary" id="blockCount" style="font-size:0.68rem;">0 files</span>
+      </div>
+      <div class="file-list" id="fileList"></div>
+      <ul class="chart-warnings" id="chartWarnings"></ul>
+      <pre class="config-output" id="configOutput"></pre>
+      <div class="config-footer">
+        <button class="btn btn-sm btn-outline-light" onclick="copyFile()">Copy file</button>
+        <button class="btn btn-sm btn-outline-light" onclick="downloadFile()">Download file</button>
+        <button class="btn btn-sm btn-light" onclick="downloadChart()">Download chart (.tgz)</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+  // ═══ GENERATOR (no DOM access between these markers) ═══════════════════════
+  //<gen>
+  // One workload per chart: these types are mutually exclusive.
+  const WORKLOAD_TYPES = ['deployment','statefulset','daemonset','cronjob'];
+
+  const IMAGE_FIELDS = (repo, tag) => [
+    {k:'repository', label:'Image repository',               t:'text',   d:repo},
+    {k:'tag',        label:'Image tag (blank = appVersion)', t:'text',   d:tag},
+    {k:'pullPolicy', label:'Image pull policy',              t:'select', d:'IfNotPresent', opts:['IfNotPresent','Always','Never']},
+  ];
+  const SERVER_FIELDS = [
+    {k:'containerPort', label:'Container port',                       t:'text', d:'80'},
+    {k:'livenessPath',  label:'Liveness probe path (blank = none)',   t:'text', d:'/'},
+    {k:'readinessPath', label:'Readiness probe path (blank = none)',  t:'text', d:'/'},
+  ];
+  const RESOURCE_FIELDS = [
+    {k:'cpuRequest', label:'CPU request',    t:'text', d:'100m'},
+    {k:'memRequest', label:'Memory request', t:'text', d:'128Mi'},
+    {k:'cpuLimit',   label:'CPU limit',      t:'text', d:''},
+    {k:'memLimit',   label:'Memory limit',   t:'text', d:''},
+  ];
+
+  // ─── Component definitions ────────────────────────────────────────────────
+  // parentTypes: where a block may be dropped (null = top level).
+  // single: only one block of this type per chart.
+  const DEFS = {
+    chart: {
+      label:'Chart', icon:'⎈', badge:'tb-chart', badgeText:'Chart.yaml',
+      parentTypes:[], childTypes:['dependency'], single:true,
+      docUrl:'https://helm.sh/docs/topics/charts/#the-chartyaml-file',
+      tip:'Chart metadata. Always present. Drop Dependency blocks inside to pull in subcharts.',
+      fields:[
+        {k:'name',        label:'Chart name',                    t:'text', d:'my-app'},
+        {k:'description', label:'Description',                   t:'text', d:'A Helm chart for Kubernetes'},
+        {k:'version',     label:'Chart version (SemVer)',        t:'text', d:'0.1.0'},
+        {k:'appVersion',  label:'App version (default image tag)', t:'text', d:'1.27.0'},
+      ],
+    },
+    dependency: {
+      label:'Dependency', icon:'🧩', badge:'tb-dependency', badgeText:'subchart',
+      parentTypes:['chart'], childTypes:[],
+      docUrl:'https://helm.sh/docs/helm/helm_dependency/',
+      tip:'A subchart listed under dependencies in Chart.yaml. Run "helm dependency update" in the extracted chart before installing.',
+      fields:[
+        {k:'name',       label:'Chart name',  t:'text', d:'redis'},
+        {k:'version',    label:'Version range', t:'text', d:'1.x.x'},
+        {k:'repository', label:'Repository URL', t:'text', d:'https://charts.example.com'},
+        {k:'condition',  label:'Toggle with <name>.enabled in values', t:'checkbox', d:true},
+      ],
+    },
+
+    // ── Workloads ───────────────────────────────────────────────────────────
+    deployment: {
+      label:'Deployment', icon:'🚀', badge:'tb-deployment', badgeText:'workload',
+      parentTypes:[null], childTypes:['envvar'],
+      docUrl:'https://kubernetes.io/docs/concepts/workloads/controllers/deployment/',
+      tip:'Stateless workload with rolling updates. Generates templates/deployment.yaml and the image, replicaCount, and resources values.',
+      fields:[
+        ...IMAGE_FIELDS('nginx',''),
+        {k:'replicas', label:'Replicas', t:'text', d:'1'},
+        ...SERVER_FIELDS, ...RESOURCE_FIELDS,
+      ],
+    },
+    statefulset: {
+      label:'StatefulSet', icon:'🗄', badge:'tb-statefulset', badgeText:'workload',
+      parentTypes:[null], childTypes:['envvar'],
+      docUrl:'https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/',
+      tip:'Stateful workload with stable pod identity. Also generates the headless Service it requires. Add Persistence for a volumeClaimTemplate per replica.',
+      fields:[
+        ...IMAGE_FIELDS('nginx',''),
+        {k:'replicas', label:'Replicas', t:'text', d:'3'},
+        ...SERVER_FIELDS, ...RESOURCE_FIELDS,
+      ],
+    },
+    daemonset: {
+      label:'DaemonSet', icon:'🌀', badge:'tb-daemonset', badgeText:'workload',
+      parentTypes:[null], childTypes:['envvar'],
+      docUrl:'https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/',
+      tip:'Runs one pod on every node. Used for agents such as log collectors. Autoscaling and Persistence do not apply.',
+      fields:[ ...IMAGE_FIELDS('nginx',''), ...SERVER_FIELDS, ...RESOURCE_FIELDS ],
+    },
+    cronjob: {
+      label:'CronJob', icon:'⏰', badge:'tb-cronjob', badgeText:'workload',
+      parentTypes:[null], childTypes:['envvar'],
+      docUrl:'https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/',
+      tip:'Runs a job on a schedule. Service, Ingress, Autoscaling, PDB, NetworkPolicy, and the test hook do not apply.',
+      fields:[
+        ...IMAGE_FIELDS('busybox','1.36'),
+        {k:'schedule',          label:'Schedule (cron)',                   t:'text',   d:'0 * * * *'},
+        {k:'command',           label:'Shell command (blank = image default)', t:'text', d:'echo "Hello from Helm"'},
+        {k:'concurrencyPolicy', label:'Concurrency policy',                t:'select', d:'Forbid', opts:['Forbid','Allow','Replace']},
+        {k:'restartPolicy',     label:'Restart policy',                    t:'select', d:'OnFailure', opts:['OnFailure','Never']},
+        ...RESOURCE_FIELDS,
+      ],
+    },
+    envvar: {
+      label:'Env Var', icon:'🔤', badge:'tb-envvar', badgeText:'env',
+      parentTypes:WORKLOAD_TYPES, childTypes:[],
+      docUrl:'https://kubernetes.io/docs/tasks/inject-data-application/define-environment-variable-container/',
+      tip:'An environment variable for the container. Ends up in the env list in values.yaml.',
+      fields:[
+        {k:'name',  label:'Name',  t:'text', d:'LOG_LEVEL'},
+        {k:'value', label:'Value', t:'text', d:'info'},
+      ],
+    },
+
+    // ── Networking ──────────────────────────────────────────────────────────
+    service: {
+      label:'Service', icon:'🔌', badge:'tb-service', badgeText:'service', single:true,
+      parentTypes:[null], childTypes:[],
+      docUrl:'https://kubernetes.io/docs/concepts/services-networking/service/',
+      tip:'Exposes the workload inside the cluster. Generates templates/service.yaml and the service values.',
+      fields:[
+        {k:'type', label:'Type', t:'select', d:'ClusterIP', opts:['ClusterIP','NodePort','LoadBalancer']},
+        {k:'port', label:'Port', t:'text',   d:'80'},
+      ],
+    },
+    ingress: {
+      label:'Ingress', icon:'🌐', badge:'tb-ingress', badgeText:'ingress', single:true,
+      parentTypes:[null], childTypes:[],
+      docUrl:'https://kubernetes.io/docs/concepts/services-networking/ingress/',
+      tip:'Routes HTTP traffic from a hostname to the Service. Requires a Service block. Wrapped in ingress.enabled.',
+      fields:[
+        {k:'className', label:'Ingress class (blank = cluster default)', t:'text', d:''},
+        {k:'host',      label:'Host',      t:'text',   d:'chart-example.local'},
+        {k:'path',      label:'Path',      t:'text',   d:'/'},
+        {k:'pathType',  label:'Path type', t:'select', d:'Prefix', opts:['Prefix','Exact','ImplementationSpecific']},
+        {k:'tls',       label:'Enable TLS (secret <chart>-tls)', t:'checkbox', d:false},
+      ],
+    },
+    networkpolicy: {
+      label:'NetworkPolicy', icon:'🛡', badge:'tb-networkpolicy', badgeText:'netpol', single:true,
+      parentTypes:[null], childTypes:[],
+      docUrl:'https://kubernetes.io/docs/concepts/services-networking/network-policies/',
+      tip:'Restricts inbound traffic to the container port. Needs a CNI plugin that enforces NetworkPolicy.',
+      fields:[
+        {k:'allowFrom', label:'Allow ingress from', t:'select', d:'same namespace', opts:['same namespace','anywhere']},
+      ],
+    },
+
+    // ── Scaling & availability ──────────────────────────────────────────────
+    hpa: {
+      label:'Autoscaling (HPA)', icon:'📈', badge:'tb-hpa', badgeText:'hpa', single:true,
+      parentTypes:[null], childTypes:[],
+      docUrl:'https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/',
+      tip:'HorizontalPodAutoscaler for a Deployment or StatefulSet. Wrapped in autoscaling.enabled; replicaCount is ignored while it is on.',
+      fields:[
+        {k:'minReplicas', label:'Min replicas', t:'text', d:'1'},
+        {k:'maxReplicas', label:'Max replicas', t:'text', d:'5'},
+        {k:'cpu',         label:'Target CPU utilization %',               t:'text', d:'80'},
+        {k:'memory',      label:'Target memory utilization % (blank = off)', t:'text', d:''},
+      ],
+    },
+    pdb: {
+      label:'PodDisruptionBudget', icon:'🧱', badge:'tb-pdb', badgeText:'pdb', single:true,
+      parentTypes:[null], childTypes:[],
+      docUrl:'https://kubernetes.io/docs/tasks/run-application/configure-pdb/',
+      tip:'Limits how many pods can be down during voluntary disruptions such as node drains.',
+      fields:[
+        {k:'mode',  label:'Mode',  t:'select', d:'minAvailable', opts:['minAvailable','maxUnavailable']},
+        {k:'value', label:'Value (count or %)', t:'text', d:'1'},
+      ],
+    },
+
+    // ── Config & storage ────────────────────────────────────────────────────
+    serviceaccount: {
+      label:'ServiceAccount', icon:'🪪', badge:'tb-serviceaccount', badgeText:'sa', single:true,
+      parentTypes:[null], childTypes:[],
+      docUrl:'https://kubernetes.io/docs/concepts/security/service-accounts/',
+      tip:'A dedicated identity for the pods. Adds the serviceAccountName helper and serviceAccount values.',
+      fields:[
+        {k:'create',    label:'Create the ServiceAccount',   t:'checkbox', d:true},
+        {k:'name',      label:'Name (blank = release fullname)', t:'text', d:''},
+        {k:'automount', label:'Automount API token',         t:'checkbox', d:true},
+      ],
+    },
+    configmap: {
+      label:'ConfigMap', icon:'📋', badge:'tb-configmap', badgeText:'configmap', single:true,
+      parentTypes:[null], childTypes:[],
+      docUrl:'https://kubernetes.io/docs/concepts/configuration/configmap/',
+      tip:'Non-secret settings from configMap.data in values. Loaded into the container as environment variables via envFrom.',
+      fields:[
+        {k:'data', label:'Data (KEY=value per line)', t:'textarea', d:'APP_MODE=production'},
+      ],
+    },
+    secret: {
+      label:'Secret', icon:'🔑', badge:'tb-secret', badgeText:'secret', single:true,
+      parentTypes:[null], childTypes:[],
+      docUrl:'https://kubernetes.io/docs/concepts/configuration/secret/',
+      tip:'Sensitive settings from secret.data in values, base64-encoded by the template and loaded via envFrom. Do not commit real secrets in values.yaml.',
+      fields:[
+        {k:'data', label:'Data (KEY=value per line)', t:'textarea', d:'API_KEY=change-me'},
+      ],
+    },
+    pvc: {
+      label:'Persistence', icon:'💾', badge:'tb-pvc', badgeText:'pvc', single:true,
+      parentTypes:[null], childTypes:[],
+      docUrl:'https://kubernetes.io/docs/concepts/storage/persistent-volumes/#persistentvolumeclaims',
+      tip:'Persistent storage mounted into the container. A PersistentVolumeClaim for Deployment/CronJob, or a volumeClaimTemplate for StatefulSet.',
+      fields:[
+        {k:'size',         label:'Size',        t:'text',   d:'1Gi'},
+        {k:'storageClass', label:'Storage class (blank = default)', t:'text', d:''},
+        {k:'accessMode',   label:'Access mode', t:'select', d:'ReadWriteOnce', opts:['ReadWriteOnce','ReadWriteMany','ReadOnlyMany','ReadWriteOncePod']},
+        {k:'mountPath',    label:'Mount path',  t:'text',   d:'/data'},
+      ],
+    },
+
+    // ── Chart extras ────────────────────────────────────────────────────────
+    notes: {
+      label:'NOTES.txt', icon:'📝', badge:'tb-notes', badgeText:'notes', single:true,
+      parentTypes:[null], childTypes:[],
+      docUrl:'https://helm.sh/docs/chart_template_guide/notes_files/',
+      tip:'Instructions printed after "helm install". Generated from the Service and Ingress on the canvas.',
+      fields:[
+        {k:'message', label:'Extra message (optional)', t:'textarea', d:''},
+      ],
+    },
+    test: {
+      label:'Test Hook', icon:'🧪', badge:'tb-test', badgeText:'test', single:true,
+      parentTypes:[null], childTypes:[],
+      docUrl:'https://helm.sh/docs/topics/chart_tests/',
+      tip:'A pod run by "helm test" that checks the Service responds. Requires a Service block.',
+      fields:[
+        {k:'image', label:'Test image', t:'text', d:'busybox'},
+      ],
+    },
+  };
+
+  const PALETTE_SECTIONS = [
+    {title:'Workload (pick one)',    types:WORKLOAD_TYPES},
+    {title:'Inside Workload',        types:['envvar']},
+    {title:'Networking',             types:['service','ingress','networkpolicy']},
+    {title:'Scaling & Availability', types:['hpa','pdb']},
+    {title:'Config & Storage',       types:['serviceaccount','configmap','secret','pvc']},
+    {title:'Chart Extras',           types:['notes','test']},
+    {title:'Inside Chart',           types:['dependency']},
+  ];
+
+  let idSeq = 0;
+  function uid() { return 'b' + (++idSeq); }
+
+  function mkBlock(type, parentId) {
+    const fields = {};
+    DEFS[type].fields.forEach(f => { fields[f.k] = f.d; });
+    return { id: uid(), type, parentId: parentId || null, fields, collapsed: false };
+  }
+
+  // ─── Quick templates ──────────────────────────────────────────────────────
+  // blocks: [type, field overrides, children]
+  const TEMPLATES = {
+    'web-app': {
+      label:'⚡ Web App',
+      tip:'Deployment + Service + Ingress + HPA + ServiceAccount + NOTES.txt + test hook. Close to what "helm create" produces.',
+      chart:{name:'web-app', description:'A web application'},
+      blocks:[
+        ['deployment', {replicas:'2'}, [['envvar', {name:'LOG_LEVEL', value:'info'}]]],
+        ['service', {}], ['ingress', {host:'web.example.com'}], ['hpa', {}],
+        ['serviceaccount', {}], ['notes', {}], ['test', {}],
+      ],
+    },
+    'stateful': {
+      label:'⚡ Stateful Service',
+      tip:'StatefulSet with a headless Service, a volumeClaimTemplate per replica, a ClusterIP Service, and a PodDisruptionBudget.',
+      chart:{name:'stateful-service', description:'A stateful service with persistent storage'},
+      blocks:[
+        ['statefulset', {replicas:'3'}, []],
+        ['service', {}], ['pvc', {size:'10Gi'}], ['pdb', {mode:'maxUnavailable', value:'1'}], ['notes', {}],
+      ],
+    },
+    'cron': {
+      label:'⚡ Scheduled Job',
+      tip:'CronJob with a ConfigMap and a Secret loaded as environment variables.',
+      chart:{name:'scheduled-job', description:'A scheduled job', appVersion:'1.0.0'},
+      blocks:[
+        ['cronjob', {schedule:'*/15 * * * *', command:'echo "mode=$APP_MODE"'}, []],
+        ['configmap', {data:'APP_MODE=production\nBATCH_SIZE=100'}], ['secret', {}],
+      ],
+    },
+  };
+
+  function templateBlocks(key) {
+    const t = TEMPLATES[key];
+    const out = [];
+    const chart = mkBlock('chart', null);
+    Object.assign(chart.fields, t.chart);
+    out.push(chart);
+    const add = (spec, parentId) => {
+      const b = mkBlock(spec[0], parentId);
+      Object.assign(b.fields, spec[1] || {});
+      out.push(b);
+      (spec[2] || []).forEach(c => add(c, b.id));
+    };
+    t.blocks.forEach(s => add(s, null));
+    return out;
+  }
+
+  // ─── YAML helpers ─────────────────────────────────────────────────────────
+  // Emit a string as a YAML scalar, quoting unless it is unambiguously plain.
+  function ys(v) {
+    v = String(v == null ? '' : v);
+    if (/^[A-Za-z_\/]([A-Za-z0-9 _.\/-]*[A-Za-z0-9_.\/-])?$/.test(v) &&
+        !/^(true|false|yes|no|null|on|off|y|n)$/i.test(v)) return v;
+    return JSON.stringify(v);
+  }
+  // Kubernetes quantity (100m, 128Mi, 1Gi, 2) stays bare; anything else is quoted.
+  function qty(v) {
+    v = String(v).trim();
+    return /^\d+(\.\d+)?(m|[kKMGTPE]i?)?$/.test(v) ? v : ys(v);
+  }
+  function int(v, d) {
+    const n = parseInt(String(v).trim(), 10);
+    return Number.isFinite(n) && n >= 0 ? n : d;
+  }
+  function slug(v, d) {
+    return String(v || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || d;
+  }
+  // "KEY=value" lines → [[key, value]]; blank lines and # comments are skipped.
+  function parseKV(text, what, warnings) {
+    const out = [];
+    String(text || '').split('\n').forEach(line => {
+      const s = line.trim();
+      if (!s || s.startsWith('#')) return;
+      const i = s.indexOf('=');
+      const key = (i < 0 ? s : s.slice(0, i)).trim();
+      if (i < 0 || !/^[-._a-zA-Z0-9]+$/.test(key)) {
+        warnings.push(`${what}: skipped line "${s}" — expected KEY=value with letters, digits, "-", "_" or "." in the key.`);
+        return;
+      }
+      out.push([key, s.slice(i + 1).trim()]);
+    });
+    return out;
+  }
+
+  const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/;
+  const KIND = {deployment:'Deployment', statefulset:'StatefulSet', daemonset:'DaemonSet', cronjob:'CronJob'};
+
+  // ─── Chart builder ────────────────────────────────────────────────────────
+  // blocks → { name, version, files:[{path, content}], warnings:[string] }
+  function buildChart(blocks) {
+    const warnings = [];
+    const by = t => blocks.find(b => b.type === t);
+    const chart = by('chart');
+    const cf = chart.fields;
+    const name = slug(cf.name, 'my-app');
+    const version = String(cf.version || '').trim() || '0.1.0';
+    if (String(cf.name || '').trim() !== name)
+      warnings.push(`Chart name was normalised to "${name}" (lowercase letters, digits and dashes).`);
+    if (!SEMVER.test(version))
+      warnings.push(`Chart version "${version}" is not SemVer (for example 0.1.0); Helm will reject it.`);
+
+    const wl = blocks.find(b => WORKLOAD_TYPES.includes(b.type)) || null;
+    const has = {};
+    Object.keys(DEFS).forEach(t => { has[t] = !!by(t); });
+    const skip = (t, why) => {
+      if (has[t]) { has[t] = false; warnings.push(`${DEFS[t].label} skipped — ${why}`); }
+    };
+
+    if (!wl) {
+      warnings.push('No workload yet — drag a Deployment, StatefulSet, DaemonSet or CronJob onto the canvas.');
+      ['service','networkpolicy','hpa','pdb','pvc'].forEach(t => skip(t, 'it needs a workload.'));
+    } else if (wl.type === 'cronjob') {
+      ['service','networkpolicy','hpa','pdb'].forEach(t => skip(t, 'it does not apply to a CronJob.'));
+    } else if (wl.type === 'daemonset') {
+      skip('hpa', 'a DaemonSet runs one pod per node and cannot be autoscaled.');
+      skip('pvc', 'a single volume claim cannot be shared by a DaemonSet across nodes.');
+    }
+    if (!has.service) {
+      skip('ingress', 'it needs a Service to route to.');
+      skip('test', 'it needs a Service to connect to.');
+    }
+
+    const deps = blocks.filter(b => b.type === 'dependency' && b.parentId === chart.id)
+      .map(b => ({ name: slug(b.fields.name, 'subchart'), version: String(b.fields.version || '').trim() || '*',
+                   repository: String(b.fields.repository || '').trim(), condition: !!b.fields.condition }));
+    if (deps.length)
+      warnings.push('This chart has dependencies: extract the .tgz and run "helm dependency update" before installing.');
+
+    const c = {
+      name, version, cf, wl, has, deps, warnings,
+      f: t => by(t).fields,
+      env: wl ? blocks.filter(b => b.type === 'envvar' && b.parentId === wl.id) : [],
+      server: !!wl && wl.type !== 'cronjob',
+      scalable: !!wl && (wl.type === 'deployment' || wl.type === 'statefulset'),
+    };
+    c.configData = has.configmap ? parseKV(c.f('configmap').data, 'ConfigMap', warnings) : [];
+    c.secretData = has.secret ? parseKV(c.f('secret').data, 'Secret', warnings) : [];
+
+    const files = [];
+    const add = (path, content) => files.push({ path, content: content.replace(/\n*$/, '\n') });
+
+    add('Chart.yaml', genChartYaml(c));
+    add('values.yaml', genValues(c));
+    add('.helmignore', HELMIGNORE);
+    add('templates/_helpers.tpl', genHelpers(c));
+    if (wl) add(`templates/${wl.type}.yaml`, genWorkload(c));
+    if (has.service) add('templates/service.yaml', genService(c));
+    if (wl && wl.type === 'statefulset') add('templates/service-headless.yaml', genHeadlessService(c));
+    if (has.ingress) add('templates/ingress.yaml', genIngress(c));
+    if (has.networkpolicy) add('templates/networkpolicy.yaml', genNetworkPolicy(c));
+    if (has.hpa) add('templates/hpa.yaml', genHPA(c));
+    if (has.pdb) add('templates/pdb.yaml', genPDB(c));
+    if (has.serviceaccount) add('templates/serviceaccount.yaml', genServiceAccount(c));
+    if (has.configmap) add('templates/configmap.yaml', genConfigMap(c));
+    if (has.secret) add('templates/secret.yaml', genSecret(c));
+    if (has.pvc && wl.type !== 'statefulset') add('templates/pvc.yaml', genPVC(c));
+    if (has.notes) add('templates/NOTES.txt', genNotes(c));
+    if (has.test) add('templates/tests/test-connection.yaml', genTest(c));
+
+    return { name, version, files, warnings };
+  }
+
+  function genChartYaml(c) {
+    const L = [
+      'apiVersion: v2',
+      `name: ${c.name}`,
+      `description: ${ys(c.cf.description || 'A Helm chart for Kubernetes')}`,
+      '',
+      '# An application chart is a collection of templates that can be packaged',
+      '# into a versioned archive and deployed.',
+      'type: application',
+      '',
+      '# The chart version. Increment it each time you change the chart or its templates.',
+      `version: ${c.version}`,
+      '',
+      '# The version of the application being deployed. Used as the default image tag.',
+      `appVersion: ${JSON.stringify(String(c.cf.appVersion || '').trim() || '1.0.0')}`,
+    ];
+    if (c.deps.length) {
+      L.push('', '# Run "helm dependency update" to download these into charts/.', 'dependencies:');
+      c.deps.forEach(d => {
+        L.push(`  - name: ${d.name}`, `    version: ${JSON.stringify(d.version)}`, `    repository: ${JSON.stringify(d.repository)}`);
+        if (d.condition) L.push(`    condition: ${d.name}.enabled`);
+      });
+    }
+    return L.join('\n');
+  }
+
+  function genValues(c) {
+    const { wl, has } = c;
+    const L = [`# Default values for ${c.name}.`, '# Override them with --set key=value or -f my-values.yaml.', ''];
+    const kv = (key, pairs) => {
+      if (!pairs.length) { L.push(`  ${key}: {}`); return; }
+      L.push(`  ${key}:`);
+      pairs.forEach(([k, v]) => L.push(`    ${ys(k)}: ${JSON.stringify(v)}`));
+    };
+
+    if (wl) {
+      const f = wl.fields;
+      if (c.scalable) {
+        if (has.hpa) L.push('# Ignored while autoscaling.enabled is true.');
+        L.push(`replicaCount: ${int(f.replicas, 1)}`, '');
+      }
+      L.push('image:',
+        `  repository: ${ys(String(f.repository).trim() || 'nginx')}`,
+        `  pullPolicy: ${f.pullPolicy}`,
+        '  # Overrides the image tag. Defaults to the chart appVersion when empty.',
+        `  tag: ${JSON.stringify(String(f.tag).trim())}`, '',
+        '# Secrets for pulling the image from a private registry.',
+        'imagePullSecrets: []', '');
+    }
+    L.push('# Override the chart name used in resource names.', 'nameOverride: ""', 'fullnameOverride: ""', '');
+
+    if (wl && wl.type === 'cronjob') {
+      const f = wl.fields;
+      L.push('cronjob:',
+        `  schedule: ${JSON.stringify(String(f.schedule).trim() || '0 * * * *')}`,
+        `  concurrencyPolicy: ${f.concurrencyPolicy}`,
+        `  restartPolicy: ${f.restartPolicy}`,
+        '  successfulJobsHistoryLimit: 3',
+        '  failedJobsHistoryLimit: 1', '');
+      const cmd = String(f.command).trim();
+      L.push('# Container command. Leave empty to use the image default.');
+      if (cmd) L.push('command:', '  - /bin/sh', '  - "-c"', `  - ${JSON.stringify(cmd)}`, '');
+      else L.push('command: []', '');
+    }
+
+    if (has.serviceaccount) {
+      const f = c.f('serviceaccount');
+      L.push('serviceAccount:',
+        '  # Whether the chart creates the ServiceAccount.',
+        `  create: ${!!f.create}`,
+        '  # Mount the API token into pods.',
+        `  automount: ${!!f.automount}`,
+        '  annotations: {}',
+        '  # Name to use. Defaults to the release fullname when create is true.',
+        `  name: ${JSON.stringify(String(f.name).trim())}`, '');
+    }
+
+    if (wl) {
+      L.push('podAnnotations: {}', 'podLabels: {}', '',
+        'podSecurityContext: {}', '  # fsGroup: 2000', '',
+        'securityContext: {}', '  # runAsNonRoot: true', '  # readOnlyRootFilesystem: true', '');
+    }
+
+    if (c.server) L.push('# Port the container listens on.', `containerPort: ${int(wl.fields.containerPort, 80)}`, '');
+
+    if (has.service) {
+      const f = c.f('service');
+      L.push('service:', `  type: ${f.type}`, `  port: ${int(f.port, 80)}`, '');
+    }
+
+    if (has.ingress) {
+      const f = c.f('ingress');
+      const host = String(f.host).trim() || 'chart-example.local';
+      L.push('ingress:', '  enabled: true',
+        `  className: ${JSON.stringify(String(f.className).trim())}`,
+        '  annotations: {}', '    # cert-manager.io/cluster-issuer: letsencrypt',
+        '  hosts:', `    - host: ${ys(host)}`, '      paths:',
+        `        - path: ${ys(String(f.path).trim() || '/')}`, `          pathType: ${f.pathType}`);
+      if (f.tls) L.push('  tls:', `    - secretName: ${c.name}-tls`, '      hosts:', `        - ${ys(host)}`, '');
+      else L.push('  tls: []', '');
+    }
+
+    if (has.networkpolicy) {
+      L.push('networkPolicy:', '  # Peers allowed to reach the container port. An empty list allows any source.');
+      if (c.f('networkpolicy').allowFrom === 'anywhere') L.push('  ingressFrom: []', '');
+      else L.push('  ingressFrom:', '    # Any pod in the release namespace.', '    - podSelector: {}', '');
+    }
+
+    if (wl) {
+      const f = wl.fields, req = [], lim = [];
+      if (String(f.cpuRequest).trim()) req.push(`cpu: ${qty(f.cpuRequest)}`);
+      if (String(f.memRequest).trim()) req.push(`memory: ${qty(f.memRequest)}`);
+      if (String(f.cpuLimit).trim())   lim.push(`cpu: ${qty(f.cpuLimit)}`);
+      if (String(f.memLimit).trim())   lim.push(`memory: ${qty(f.memLimit)}`);
+      if (!req.length && !lim.length) L.push('resources: {}', '');
+      else {
+        L.push('resources:');
+        if (req.length) L.push('  requests:', ...req.map(x => '    ' + x));
+        if (lim.length) L.push('  limits:', ...lim.map(x => '    ' + x));
+        L.push('');
+      }
+    }
+
+    if (c.server) {
+      ['liveness', 'readiness'].forEach(p => {
+        const path = String(wl.fields[p + 'Path']).trim();
+        if (path) L.push(`${p}Probe:`, '  httpGet:', `    path: ${ys(path)}`, '    port: http');
+        else L.push(`${p}Probe: {}`);
+      });
+      L.push('');
+    }
+
+    if (has.hpa) {
+      const f = c.f('hpa');
+      const min = int(f.minReplicas, 1);
+      L.push('autoscaling:', '  enabled: true', `  minReplicas: ${min}`, `  maxReplicas: ${Math.max(int(f.maxReplicas, 5), min)}`);
+      const cpu = String(f.cpu).trim(), mem = String(f.memory).trim();
+      if (!cpu && !mem) c.warnings.push('Autoscaling has no CPU or memory target; set at least one.');
+      L.push(cpu ? `  targetCPUUtilizationPercentage: ${int(cpu, 80)}` : '  # targetCPUUtilizationPercentage: 80');
+      L.push(mem ? `  targetMemoryUtilizationPercentage: ${int(mem, 80)}` : '  # targetMemoryUtilizationPercentage: 80');
+      L.push('');
+    }
+
+    if (has.pdb) {
+      const f = c.f('pdb');
+      const v = String(f.value).trim() || '1';
+      L.push('podDisruptionBudget:', `  ${f.mode}: ${/^\d+$/.test(v) ? v : JSON.stringify(v)}`, '');
+    }
+
+    if (wl) {
+      L.push('# Extra environment variables for the container.');
+      const env = c.env.filter(e => String(e.fields.name).trim());
+      if (!env.length) L.push('env: []', '');
+      else {
+        L.push('env:');
+        env.forEach(e => L.push(`  - name: ${ys(String(e.fields.name).trim())}`, `    value: ${JSON.stringify(String(e.fields.value))}`));
+        L.push('');
+      }
+    }
+
+    if (has.configmap) {
+      L.push('# Rendered into a ConfigMap and loaded as environment variables.', 'configMap:');
+      kv('data', c.configData); L.push('');
+    }
+    if (has.secret) {
+      L.push('# Rendered into a Secret and loaded as environment variables.',
+        '# Do not commit real secrets: pass them with --set or a values file kept out of git.', 'secret:');
+      kv('data', c.secretData); L.push('');
+    }
+
+    if (has.pvc) {
+      const f = c.f('pvc');
+      L.push('persistence:', `  size: ${qty(String(f.size).trim() || '1Gi')}`,
+        '  # Empty uses the cluster default storage class.',
+        `  storageClass: ${JSON.stringify(String(f.storageClass).trim())}`,
+        '  accessModes:', `    - ${f.accessMode}`,
+        `  mountPath: ${ys(String(f.mountPath).trim() || '/data')}`, '');
+    }
+
+    if (wl) L.push('nodeSelector: {}', '', 'tolerations: []', '', 'affinity: {}', '');
+
+    c.deps.filter(d => d.condition).forEach(d => {
+      L.push(`# Values for the ${d.name} subchart.`, `${d.name}:`, '  enabled: true', '');
+    });
+
+    return L.join('\n');
+  }
+
+  const HELMIGNORE = `# Patterns to ignore when building packages.
+# This supports shell glob matching, relative path matching, and
+# negation (prefixed with !). Only one pattern per line.
+.DS_Store
+# Common VCS dirs
+.git/
+.gitignore
+.bzr/
+.bzrignore
+.hg/
+.hgignore
+.svn/
+# Common backup files
+*.swp
+*.bak
+*.tmp
+*.orig
+*~
+# Various IDEs
+.project
+.idea/
+*.tmproj
+.vscode/
+`;
+
+  function genHelpers(c) {
+    const n = c.name;
+    let s = `{{/*
+Expand the name of the chart.
+*/}}
+{{- define "${n}.name" -}}
+{{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" }}
+{{- end }}
+
+{{/*
+Create a default fully qualified app name.
+We truncate at 63 chars because some Kubernetes name fields are limited to this (by the DNS naming spec).
+If the release name contains the chart name it will be used as the full name.
+*/}}
+{{- define "${n}.fullname" -}}
+{{- if .Values.fullnameOverride }}
+{{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" }}
+{{- else }}
+{{- $name := default .Chart.Name .Values.nameOverride }}
+{{- if contains $name .Release.Name }}
+{{- .Release.Name | trunc 63 | trimSuffix "-" }}
+{{- else }}
+{{- printf "%s-%s" .Release.Name $name | trunc 63 | trimSuffix "-" }}
+{{- end }}
+{{- end }}
+{{- end }}
+
+{{/*
+Create chart name and version as used by the chart label.
+*/}}
+{{- define "${n}.chart" -}}
+{{- printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" | trunc 63 | trimSuffix "-" }}
+{{- end }}
+
+{{/*
+Common labels
+*/}}
+{{- define "${n}.labels" -}}
+helm.sh/chart: {{ include "${n}.chart" . }}
+{{ include "${n}.selectorLabels" . }}
+{{- if .Chart.AppVersion }}
+app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+{{- end }}
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- end }}
+
+{{/*
+Selector labels
+*/}}
+{{- define "${n}.selectorLabels" -}}
+app.kubernetes.io/name: {{ include "${n}.name" . }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end }}
+`;
+    if (c.has.serviceaccount) s += `
+{{/*
+Create the name of the service account to use
+*/}}
+{{- define "${n}.serviceAccountName" -}}
+{{- if .Values.serviceAccount.create }}
+{{- default (include "${n}.fullname" .) .Values.serviceAccount.name }}
+{{- else }}
+{{- default "default" .Values.serviceAccount.name }}
+{{- end }}
+{{- end }}
+`;
+    return s;
+  }
+
+  // Standard metadata block for a top-level resource.
+  function meta(c, suffix) {
+    return [
+      'metadata:',
+      `  name: {{ include "${c.name}.fullname" . }}${suffix || ''}`,
+      '  labels:',
+      `    {{- include "${c.name}.labels" . | nindent 4 }}`,
+    ];
+  }
+
+  // Pod template body. `i` is the column of its `metadata:` / `spec:` keys.
+  function podTemplate(c, i) {
+    const n = c.name, has = c.has, cron = c.wl.type === 'cronjob';
+    const s = k => ' '.repeat(i + k);
+    const withBlock = (k, value, key) => [
+      `${s(k)}{{- with .Values.${value} }}`,
+      `${s(k)}${key}:`,
+      `${s(k + 2)}{{- toYaml . | nindent ${i + k + 2} }}`,
+      `${s(k)}{{- end }}`,
+    ];
+    const L = [
+      `${s(0)}metadata:`,
+      ...withBlock(2, 'podAnnotations', 'annotations'),
+      `${s(2)}labels:`,
+      `${s(4)}{{- include "${n}.labels" . | nindent ${i + 4} }}`,
+      `${s(4)}{{- with .Values.podLabels }}`,
+      `${s(4)}{{- toYaml . | nindent ${i + 4} }}`,
+      `${s(4)}{{- end }}`,
+      `${s(0)}spec:`,
+      ...withBlock(2, 'imagePullSecrets', 'imagePullSecrets'),
+    ];
+    if (has.serviceaccount) L.push(`${s(2)}serviceAccountName: {{ include "${n}.serviceAccountName" . }}`);
+    if (cron) L.push(`${s(2)}restartPolicy: {{ .Values.cronjob.restartPolicy }}`);
+    L.push(...withBlock(2, 'podSecurityContext', 'securityContext'));
+    L.push(
+      `${s(2)}containers:`,
+      `${s(4)}- name: {{ .Chart.Name }}`,
+      ...withBlock(6, 'securityContext', 'securityContext'),
+      `${s(6)}image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"`,
+      `${s(6)}imagePullPolicy: {{ .Values.image.pullPolicy }}`,
+    );
+    if (cron) L.push(...withBlock(6, 'command', 'command'));
+    else L.push(
+      `${s(6)}ports:`,
+      `${s(8)}- name: http`,
+      `${s(10)}containerPort: {{ .Values.containerPort }}`,
+      `${s(10)}protocol: TCP`,
+    );
+    L.push(...withBlock(6, 'env', 'env'));
+    if (has.configmap || has.secret) {
+      L.push(`${s(6)}envFrom:`);
+      if (has.configmap) L.push(`${s(8)}- configMapRef:`, `${s(12)}name: {{ include "${n}.fullname" . }}`);
+      if (has.secret)    L.push(`${s(8)}- secretRef:`,    `${s(12)}name: {{ include "${n}.fullname" . }}`);
+    }
+    if (!cron) L.push(...withBlock(6, 'livenessProbe', 'livenessProbe'), ...withBlock(6, 'readinessProbe', 'readinessProbe'));
+    L.push(...withBlock(6, 'resources', 'resources'));
+    if (has.pvc) {
+      L.push(`${s(6)}volumeMounts:`, `${s(8)}- name: data`, `${s(10)}mountPath: {{ .Values.persistence.mountPath }}`);
+      // A StatefulSet gets its volume from volumeClaimTemplates instead.
+      if (c.wl.type !== 'statefulset') L.push(
+        `${s(2)}volumes:`, `${s(4)}- name: data`, `${s(6)}persistentVolumeClaim:`,
+        `${s(8)}claimName: {{ include "${n}.fullname" . }}`,
+      );
+    }
+    L.push(
+      ...withBlock(2, 'nodeSelector', 'nodeSelector'),
+      ...withBlock(2, 'affinity', 'affinity'),
+      ...withBlock(2, 'tolerations', 'tolerations'),
+    );
+    return L;
+  }
+
+  function genWorkload(c) {
+    const n = c.name, t = c.wl.type;
+    if (t === 'cronjob') {
+      return [
+        'apiVersion: batch/v1', 'kind: CronJob', ...meta(c),
+        'spec:',
+        '  schedule: {{ .Values.cronjob.schedule | quote }}',
+        '  concurrencyPolicy: {{ .Values.cronjob.concurrencyPolicy }}',
+        '  successfulJobsHistoryLimit: {{ .Values.cronjob.successfulJobsHistoryLimit }}',
+        '  failedJobsHistoryLimit: {{ .Values.cronjob.failedJobsHistoryLimit }}',
+        '  jobTemplate:',
+        '    spec:',
+        '      template:',
+        ...podTemplate(c, 8),
+      ].join('\n');
+    }
+    const L = ['apiVersion: apps/v1', `kind: ${KIND[t]}`, ...meta(c), 'spec:'];
+    if (t === 'statefulset') L.push(`  serviceName: {{ include "${n}.fullname" . }}-headless`);
+    if (c.scalable) {
+      if (c.has.hpa) L.push('  {{- if not .Values.autoscaling.enabled }}', '  replicas: {{ .Values.replicaCount }}', '  {{- end }}');
+      else L.push('  replicas: {{ .Values.replicaCount }}');
+    }
+    L.push(
+      '  selector:', '    matchLabels:',
+      `      {{- include "${n}.selectorLabels" . | nindent 6 }}`,
+      '  template:', ...podTemplate(c, 4),
+    );
+    if (t === 'statefulset' && c.has.pvc) L.push(
+      '  volumeClaimTemplates:',
+      '    - metadata:',
+      '        name: data',
+      '      spec:',
+      '        accessModes:',
+      '          {{- toYaml .Values.persistence.accessModes | nindent 10 }}',
+      '        {{- with .Values.persistence.storageClass }}',
+      '        storageClassName: {{ . | quote }}',
+      '        {{- end }}',
+      '        resources:',
+      '          requests:',
+      '            storage: {{ .Values.persistence.size }}',
+    );
+    return L.join('\n');
+  }
+
+  function genService(c) {
+    return [
+      'apiVersion: v1', 'kind: Service', ...meta(c),
+      'spec:',
+      '  type: {{ .Values.service.type }}',
+      '  ports:',
+      '    - port: {{ .Values.service.port }}',
+      '      targetPort: http',
+      '      protocol: TCP',
+      '      name: http',
+      '  selector:',
+      `    {{- include "${c.name}.selectorLabels" . | nindent 4 }}`,
+    ].join('\n');
+  }
+
+  function genHeadlessService(c) {
+    return [
+      '# Headless Service that gives each StatefulSet pod a stable DNS name.',
+      'apiVersion: v1', 'kind: Service', ...meta(c, '-headless'),
+      'spec:',
+      '  clusterIP: None',
+      '  ports:',
+      '    - port: {{ .Values.containerPort }}',
+      '      targetPort: http',
+      '      protocol: TCP',
+      '      name: http',
+      '  selector:',
+      `    {{- include "${c.name}.selectorLabels" . | nindent 4 }}`,
+    ].join('\n');
+  }
+
+  function genIngress(c) {
+    const n = c.name;
+    return `{{- if .Values.ingress.enabled -}}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "${n}.fullname" . }}
+  labels:
+    {{- include "${n}.labels" . | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- if .Values.ingress.tls }}
+  tls:
+    {{- range .Values.ingress.tls }}
+    - hosts:
+        {{- range .hosts }}
+        - {{ . | quote }}
+        {{- end }}
+      secretName: {{ .secretName }}
+    {{- end }}
+  {{- end }}
+  rules:
+    {{- range .Values.ingress.hosts }}
+    - host: {{ .host | quote }}
+      http:
+        paths:
+          {{- range .paths }}
+          - path: {{ .path }}
+            {{- with .pathType }}
+            pathType: {{ . }}
+            {{- end }}
+            backend:
+              service:
+                name: {{ include "${n}.fullname" $ }}
+                port:
+                  number: {{ $.Values.service.port }}
+          {{- end }}
+    {{- end }}
+{{- end }}`;
+  }
+
+  function genNetworkPolicy(c) {
+    return [
+      'apiVersion: networking.k8s.io/v1', 'kind: NetworkPolicy', ...meta(c),
+      'spec:',
+      '  podSelector:',
+      '    matchLabels:',
+      `      {{- include "${c.name}.selectorLabels" . | nindent 6 }}`,
+      '  policyTypes:',
+      '    - Ingress',
+      '  ingress:',
+      '    - ports:',
+      '        - port: http',
+      '          protocol: TCP',
+      '      {{- with .Values.networkPolicy.ingressFrom }}',
+      '      from:',
+      '        {{- toYaml . | nindent 8 }}',
+      '      {{- end }}',
+    ].join('\n');
+  }
+
+  function genHPA(c) {
+    const n = c.name;
+    const metric = (res, key) => [
+      `    {{- if .Values.autoscaling.${key} }}`,
+      '    - type: Resource',
+      '      resource:',
+      `        name: ${res}`,
+      '        target:',
+      '          type: Utilization',
+      `          averageUtilization: {{ .Values.autoscaling.${key} }}`,
+      '    {{- end }}',
+    ];
+    return [
+      '{{- if .Values.autoscaling.enabled }}',
+      'apiVersion: autoscaling/v2', 'kind: HorizontalPodAutoscaler', ...meta(c),
+      'spec:',
+      '  scaleTargetRef:',
+      '    apiVersion: apps/v1',
+      `    kind: ${KIND[c.wl.type]}`,
+      `    name: {{ include "${n}.fullname" . }}`,
+      '  minReplicas: {{ .Values.autoscaling.minReplicas }}',
+      '  maxReplicas: {{ .Values.autoscaling.maxReplicas }}',
+      '  metrics:',
+      ...metric('cpu', 'targetCPUUtilizationPercentage'),
+      ...metric('memory', 'targetMemoryUtilizationPercentage'),
+      '{{- end }}',
+    ].join('\n');
+  }
+
+  function genPDB(c) {
+    const mode = c.f('pdb').mode;
+    return [
+      'apiVersion: policy/v1', 'kind: PodDisruptionBudget', ...meta(c),
+      'spec:',
+      `  ${mode}: {{ .Values.podDisruptionBudget.${mode} }}`,
+      '  selector:',
+      '    matchLabels:',
+      `      {{- include "${c.name}.selectorLabels" . | nindent 6 }}`,
+    ].join('\n');
+  }
+
+  function genServiceAccount(c) {
+    const n = c.name;
+    return `{{- if .Values.serviceAccount.create -}}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "${n}.serviceAccountName" . }}
+  labels:
+    {{- include "${n}.labels" . | nindent 4 }}
+  {{- with .Values.serviceAccount.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+automountServiceAccountToken: {{ .Values.serviceAccount.automount }}
+{{- end }}`;
+  }
+
+  function genConfigMap(c) {
+    return [
+      'apiVersion: v1', 'kind: ConfigMap', ...meta(c),
+      'data:',
+      '  {{- range $key, $value := .Values.configMap.data }}',
+      '  {{ $key | quote }}: {{ $value | toString | quote }}',
+      '  {{- end }}',
+    ].join('\n');
+  }
+
+  function genSecret(c) {
+    return [
+      'apiVersion: v1', 'kind: Secret', ...meta(c),
+      'type: Opaque',
+      'data:',
+      '  {{- range $key, $value := .Values.secret.data }}',
+      '  {{ $key | quote }}: {{ $value | toString | b64enc | quote }}',
+      '  {{- end }}',
+    ].join('\n');
+  }
+
+  function genPVC(c) {
+    return [
+      'apiVersion: v1', 'kind: PersistentVolumeClaim', ...meta(c),
+      'spec:',
+      '  accessModes:',
+      '    {{- toYaml .Values.persistence.accessModes | nindent 4 }}',
+      '  {{- with .Values.persistence.storageClass }}',
+      '  storageClassName: {{ . | quote }}',
+      '  {{- end }}',
+      '  resources:',
+      '    requests:',
+      '      storage: {{ .Values.persistence.size }}',
+    ].join('\n');
+  }
+
+  function genNotes(c) {
+    const n = c.name;
+    const L = [];
+    if (!c.wl) {
+      L.push('{{ .Chart.Name }} {{ .Chart.Version }} has been installed as release {{ .Release.Name }}.');
+    } else if (!c.has.service) {
+      L.push(
+        '{{ .Chart.Name }} has been installed as release {{ .Release.Name }}.',
+        '',
+        c.wl.type === 'cronjob' ? 'Check the schedule and recent runs with:' : 'Check the pods with:',
+        '',
+        c.wl.type === 'cronjob'
+          ? `  kubectl get cronjob,jobs --namespace {{ .Release.Namespace }} -l "app.kubernetes.io/instance={{ .Release.Name }}"`
+          : `  kubectl get pods --namespace {{ .Release.Namespace }} -l "app.kubernetes.io/instance={{ .Release.Name }}"`,
+      );
+    } else {
+      L.push('1. Get the application URL by running these commands:');
+      let first = '{{- if';
+      if (c.has.ingress) {
+        L.push(
+          '{{- if .Values.ingress.enabled }}',
+          '{{- range $host := .Values.ingress.hosts }}',
+          '  {{- range .paths }}',
+          '  http{{ if $.Values.ingress.tls }}s{{ end }}://{{ $host.host }}{{ .path }}',
+          '  {{- end }}',
+          '{{- end }}',
+        );
+        first = '{{- else if';
+      }
+      L.push(
+        `${first} contains "NodePort" .Values.service.type }}`,
+        `  export NODE_PORT=$(kubectl get --namespace {{ .Release.Namespace }} -o jsonpath="{.spec.ports[0].nodePort}" services {{ include "${n}.fullname" . }})`,
+        '  export NODE_IP=$(kubectl get nodes --namespace {{ .Release.Namespace }} -o jsonpath="{.items[0].status.addresses[0].address}")',
+        '  echo http://$NODE_IP:$NODE_PORT',
+        '{{- else if contains "LoadBalancer" .Values.service.type }}',
+        '     NOTE: It may take a few minutes for the LoadBalancer IP to be available.',
+        `           You can watch its status by running 'kubectl get --namespace {{ .Release.Namespace }} svc -w {{ include "${n}.fullname" . }}'`,
+        `  export SERVICE_IP=$(kubectl get svc --namespace {{ .Release.Namespace }} {{ include "${n}.fullname" . }} --template "{{"{{ range (index .status.loadBalancer.ingress 0) }}{{.}}{{ end }}"}}")`,
+        '  echo http://$SERVICE_IP:{{ .Values.service.port }}',
+        '{{- else if contains "ClusterIP" .Values.service.type }}',
+        '  echo "Visit http://127.0.0.1:8080 to use your application"',
+        `  kubectl --namespace {{ .Release.Namespace }} port-forward svc/{{ include "${n}.fullname" . }} 8080:{{ .Values.service.port }}`,
+        '{{- end }}',
+      );
+    }
+    const msg = String(c.f('notes').message || '').trim();
+    if (msg) L.push('', msg);
+    return L.join('\n');
+  }
+
+  function genTest(c) {
+    const n = c.name;
+    return `apiVersion: v1
+kind: Pod
+metadata:
+  name: "{{ include "${n}.fullname" . }}-test-connection"
+  labels:
+    {{- include "${n}.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": test
+spec:
+  containers:
+    - name: wget
+      image: ${ys(String(c.f('test').image).trim() || 'busybox')}
+      command: ['wget']
+      args: ['{{ include "${n}.fullname" . }}:{{ .Values.service.port }}']
+  restartPolicy: Never`;
+  }
+
+  // ─── Packaging: ustar archive, gzipped by the browser ─────────────────────
+  function tarChunks(dir, files) {
+    const enc = new TextEncoder();
+    const mtime = Math.floor(Date.now() / 1000);
+    const chunks = [];
+    files.forEach(f => {
+      const data = enc.encode(f.content);
+      const h = new Uint8Array(512);
+      const put = (off, str) => h.set(enc.encode(str), off);
+      put(0, `${dir}/${f.path}`);                               // name (max 100 bytes)
+      put(100, '0000644\0'); put(108, '0000000\0'); put(116, '0000000\0');  // mode, uid, gid
+      put(124, data.length.toString(8).padStart(11, '0') + '\0');
+      put(136, mtime.toString(8).padStart(11, '0') + '\0');
+      put(148, '        ');                                     // checksum placeholder
+      put(156, '0');                                            // regular file
+      put(257, 'ustar\0'); put(263, '00');
+      let sum = 0;
+      for (let i = 0; i < 512; i++) sum += h[i];
+      put(148, sum.toString(8).padStart(6, '0') + '\0 ');
+      chunks.push(h, data, new Uint8Array((512 - data.length % 512) % 512));
+    });
+    chunks.push(new Uint8Array(1024));                          // end-of-archive marker
+    return chunks;
+  }
+
+  function packageChart(chart) {
+    const stream = new Blob(tarChunks(chart.name, chart.files)).stream().pipeThrough(new CompressionStream('gzip'));
+    return new Response(stream).blob();
+  }
+  //</gen>
+
+  // ═══ UI ═════════════════════════════════════════════════════════════════════
+  let blocks = [mkBlock('chart', null)];
+  let selectedId = null;
+  let dragType = null;
+  let currentChart = null;
+  let currentPath = 'Chart.yaml';
+
+  function childrenOf(pid) { return blocks.filter(b => b.parentId === pid); }
+  function topLevel()      { return blocks.filter(b => b.parentId === null); }
+  function allDescendants(id) {
+    const direct = blocks.filter(b => b.parentId === id).map(b => b.id);
+    return direct.flatMap(cid => [cid, ...allDescendants(cid)]);
+  }
+
+  function addBlock(type, parentId) {
+    const def = DEFS[type];
+    if (WORKLOAD_TYPES.includes(type)) {
+      const existing = blocks.find(b => WORKLOAD_TYPES.includes(b.type));
+      if (existing) { toast(`One workload per chart. Remove the ${DEFS[existing.type].label} first.`); return null; }
+    } else if (def.single && blocks.some(b => b.type === type)) {
+      toast(`The chart already has a ${def.label} block.`); return null;
+    }
+    const b = mkBlock(type, parentId || null);
+    blocks.push(b);
+    selectedId = b.id;
+    render();
+    return b;
+  }
+
+  function deleteBlock(id) {
+    const b = blocks.find(b => b.id === id);
+    if (!b || b.type === 'chart') return;
+    const gone = [id, ...allDescendants(id)];
+    blocks = blocks.filter(b => !gone.includes(b.id));
+    if (gone.includes(selectedId)) selectedId = null;
+    render();
+  }
+
+  function clearAll() {
+    if (blocks.length <= 1) return;
+    if (!confirm('Remove everything except the Chart block?')) return;
+    const chart = blocks.find(b => b.type === 'chart');
+    blocks = [chart]; selectedId = null; render();
+  }
+
+  function updateField(id, k, v) {
+    const b = blocks.find(b => b.id === id);
+    if (b) { b.fields[k] = v; refreshOutput(); }
+  }
+
+  function toggleCollapse(id) {
+    const b = blocks.find(b => b.id === id);
+    if (b) { b.collapsed = !b.collapsed; render(); }
+  }
+
+  // ─── Render ──────────────────────────────────────────────────────────────
+  function render() {
+    const list = document.getElementById('blockList');
+    const top  = topLevel();
+    document.getElementById('canvasEmpty').style.display = top.length > 1 ? 'none' : 'block';
+    list.innerHTML = '';
+    top.forEach(b => list.appendChild(mkCardEl(b)));
+    refreshOutput();
+  }
+
+  function mkCardEl(block) {
+    const def = DEFS[block.type];
+    const card = document.createElement('div');
+    card.className = 'block-card' + (block.id === selectedId ? ' selected' : '');
+    card.dataset.id = block.id;
+
+    const hdr = document.createElement('div');
+    hdr.className = 'block-card-header';
+    hdr.innerHTML =
+      `<span>${def.icon}</span>` +
+      `<span class="block-card-title">${def.label}</span>` +
+      `<span class="tbadge ${def.badge}">${def.badgeText}</span>` +
+      `<div class="block-actions ms-1">` +
+        `<button class="blk-btn" title="Collapse" onclick="toggleCollapse('${block.id}')">${block.collapsed ? '▶' : '▼'}</button>` +
+        (block.type === 'chart' ? '' :
+          `<button class="blk-btn del" title="Remove" onclick="event.stopPropagation();deleteBlock('${block.id}')">✕</button>`) +
+      `</div>`;
+    hdr.addEventListener('click', e => {
+      if (e.target.closest('.block-actions')) return;
+      selectedId = block.id; render();
+    });
+    card.appendChild(hdr);
+
+    if (!block.collapsed) {
+      const body = document.createElement('div');
+      body.className = 'block-body';
+
+      def.fields.forEach(f => {
+        const fd  = document.createElement('div');
+        fd.className = 'blk-field';
+        const eid = `${block.id}_${f.k}`;
+        const val = block.fields[f.k];
+        if (f.t === 'checkbox') {
+          fd.innerHTML =
+            `<div class="form-check">` +
+            `<input class="form-check-input" type="checkbox" id="${eid}"${val ? ' checked' : ''} ` +
+            `onchange="updateField('${block.id}','${f.k}',this.checked)">` +
+            `<label class="form-check-label" for="${eid}" style="font-size:.72rem">${ea(f.label)}</label>` +
+            `</div>`;
+        } else if (f.t === 'select') {
+          const opts = f.opts.map(o => `<option${val === o ? ' selected' : ''}>${o}</option>`).join('');
+          fd.innerHTML = `<label for="${eid}">${ea(f.label)}</label><select id="${eid}" class="form-select form-select-sm" onchange="updateField('${block.id}','${f.k}',this.value)">${opts}</select>`;
+        } else if (f.t === 'textarea') {
+          fd.innerHTML = `<label for="${eid}">${ea(f.label)}</label><textarea id="${eid}" class="form-control form-control-sm" rows="3" spellcheck="false" oninput="updateField('${block.id}','${f.k}',this.value)">${ea(val)}</textarea>`;
+        } else {
+          fd.innerHTML = `<label for="${eid}">${ea(f.label)}</label><input id="${eid}" type="text" class="form-control form-control-sm" spellcheck="false" value="${ea(val)}" oninput="updateField('${block.id}','${f.k}',this.value)">`;
+        }
+        body.appendChild(fd);
+      });
+
+      if (def.childTypes.length > 0) {
+        const ch   = childrenOf(block.id);
+        const zone = document.createElement('div');
+        zone.className = 'children-zone';
+        zone.dataset.pid = block.id;
+        if (!ch.length) {
+          zone.innerHTML = `<div class="children-zone-hint">Drop here: ${def.childTypes.map(t => DEFS[t].label).join(', ')}</div>`;
+        } else {
+          ch.forEach(c => zone.appendChild(mkCardEl(c)));
+        }
+        wireDropZone(zone, block.id);
+        body.appendChild(zone);
+      }
+      card.appendChild(body);
+    }
+    return card;
+  }
+
+  function ea(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // ─── Output panel ────────────────────────────────────────────────────────
+  function refreshOutput() {
+    currentChart = buildChart(blocks);
+    const files = currentChart.files;
+    if (!files.some(f => f.path === currentPath)) currentPath = 'Chart.yaml';
+
+    document.getElementById('chartTitle').textContent = currentChart.name + '/';
+    document.getElementById('blockCount').textContent = files.length + ' files';
+
+    const list = document.getElementById('fileList');
+    list.innerHTML = '';
+    let lastDir = '';
+    files.forEach(f => {
+      const parts = f.path.split('/');
+      const base  = parts.pop();
+      const dir   = parts.join('/');
+      if (dir && dir !== lastDir) {
+        // Emit a row for each directory level not shown yet.
+        parts.forEach((p, i) => {
+          const sub = parts.slice(0, i + 1).join('/');
+          if (lastDir === sub || lastDir.startsWith(sub + '/')) return;
+          const d = document.createElement('div');
+          d.className = 'file-dir';
+          d.style.paddingLeft = (0.5 + i * 0.9) + 'rem';
+          d.textContent = p + '/';
+          list.appendChild(d);
+        });
+      }
+      lastDir = dir;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'file-item' + (f.path === currentPath ? ' active' : '');
+      btn.style.paddingLeft = (0.5 + parts.length * 0.9) + 'rem';
+      btn.textContent = base;
+      btn.title = f.path;
+      btn.onclick = () => { currentPath = f.path; refreshOutput(); };
+      list.appendChild(btn);
+    });
+
+    const warn = document.getElementById('chartWarnings');
+    warn.innerHTML = '';
+    currentChart.warnings.forEach(w => {
+      const li = document.createElement('li');
+      li.textContent = w;
+      warn.appendChild(li);
+    });
+
+    document.getElementById('configOutput').textContent = currentFile().content;
+  }
+
+  function currentFile() {
+    return currentChart.files.find(f => f.path === currentPath) || currentChart.files[0];
+  }
+
+  // ─── Drag and Drop ────────────────────────────────────────────────────────
+  function wireDropZone(el, parentId) {
+    el.addEventListener('dragover', e => {
+      if (!dragType) return;
+      e.preventDefault(); e.stopPropagation();
+      const def        = DEFS[dragType];
+      const parentType = parentId ? (blocks.find(b => b.id === parentId) || {}).type : null;
+      if (def && def.parentTypes.includes(parentType)) {
+        el.classList.add('drag-over');
+        e.dataTransfer.dropEffect = 'copy';
+      }
+    });
+    el.addEventListener('dragleave', e => {
+      if (!el.contains(e.relatedTarget)) el.classList.remove('drag-over');
+    });
+    el.addEventListener('drop', e => {
+      e.preventDefault(); e.stopPropagation();
+      el.classList.remove('drag-over');
+      if (!dragType) return;
+      const def        = DEFS[dragType];
+      const parentType = parentId ? (blocks.find(b => b.id === parentId) || {}).type : null;
+      if (def && def.parentTypes.includes(parentType)) {
+        addBlock(dragType, parentId || null);
+      } else if (def) {
+        const where = def.parentTypes.map(p => p ? `inside ${DEFS[p].label}` : 'the top level of the canvas');
+        toast(`"${def.label}" cannot go here. Drop it on ${where.join(' or ')}.`);
+      }
+      dragType = null;
+    });
+  }
+
+  wireDropZone(document.getElementById('rootZone'), null);
+
+  // ─── Palette builder ─────────────────────────────────────────────────────
+  function buildPalette() {
+    const palette = document.getElementById('palette');
+    const extSvg  =
+      `<svg width="11" height="11" viewBox="0 0 24 24">` +
+      `<path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/>` +
+      `<polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>` +
+      `</svg>`;
+
+    PALETTE_SECTIONS.forEach(section => {
+      const sEl = document.createElement('div');
+      sEl.className = 'palette-section';
+      sEl.textContent = section.title;
+      palette.appendChild(sEl);
+
+      section.types.forEach(type => {
+        const def  = DEFS[type];
+        const item = document.createElement('div');
+        item.className  = 'palette-item';
+        item.draggable  = true;
+        item.dataset.type = type;
+        item.innerHTML  =
+          `<span class="palette-item-name">${def.icon} ${def.label}</span>` +
+          `<a class="palette-doc" href="${def.docUrl}" target="_blank" rel="noopener" draggable="false" onclick="event.stopPropagation()" title="Documentation">${extSvg}</a>` +
+          `<span class="palette-tip" data-bs-toggle="tooltip" data-bs-placement="right" title="${ea(def.tip)}">?</span>`;
+        item.addEventListener('dragstart', e => {
+          dragType = type;
+          item.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'copy';
+          e.dataTransfer.setData('text/plain', type);
+        });
+        item.addEventListener('dragend', () => { item.classList.remove('dragging'); dragType = null; });
+        palette.appendChild(item);
+      });
+    });
+
+    const tmplSec = document.createElement('div');
+    tmplSec.className = 'palette-section mt-3';
+    tmplSec.textContent = 'Quick Templates';
+    palette.appendChild(tmplSec);
+
+    Object.keys(TEMPLATES).forEach(key => {
+      const t = TEMPLATES[key];
+      const item = document.createElement('div');
+      item.className    = 'palette-item';
+      item.draggable    = false;
+      item.style.cursor = 'pointer';
+      item.onclick      = () => loadTemplate(key);
+      item.innerHTML    =
+        `<span class="palette-item-name">${t.label}</span>` +
+        `<span class="palette-tip" data-bs-toggle="tooltip" data-bs-placement="right" title="${ea(t.tip)}">?</span>`;
+      palette.appendChild(item);
+    });
+
+    document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el =>
+      new bootstrap.Tooltip(el, { trigger: 'hover', delay: { show: 100, hide: 0 } })
+    );
+  }
+
+  function loadTemplate(key) {
+    if (blocks.length > 1 && !confirm('Replace current canvas with this template?')) return;
+    blocks = templateBlocks(key);
+    selectedId = null;
+    currentPath = 'values.yaml';
+    render();
+  }
+
+  // ─── Copy / Download ──────────────────────────────────────────────────────
+  function copyFile() {
+    const f = currentFile();
+    navigator.clipboard.writeText(f.content)
+      .then(() => toast(`Copied ${f.path}`))
+      .catch(() => {
+        const ta = document.createElement('textarea');
+        ta.value = f.content; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); ta.remove(); toast(`Copied ${f.path}`);
+      });
+  }
+
+  function saveBlob(blob, filename) {
+    const a    = document.createElement('a');
+    a.href     = URL.createObjectURL(blob);
+    a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  function downloadFile() {
+    const f = currentFile();
+    saveBlob(new Blob([f.content], {type:'text/plain'}), f.path.split('/').pop());
+  }
+
+  function downloadChart() {
+    if (typeof CompressionStream === 'undefined') {
+      toast('This browser cannot gzip the chart. Use a current browser, or download the files one by one.');
+      return;
+    }
+    const chart = currentChart;
+    const file  = `${chart.name}-${chart.version.replace(/[^0-9A-Za-z.+-]/g, '_')}.tgz`;
+    packageChart(chart)
+      .then(blob => {
+        saveBlob(new Blob([blob], {type:'application/gzip'}), file);
+        toast(`Downloaded ${file}. Install it with: helm install my-release ./${file}`);
+      })
+      .catch(() => toast('Could not package the chart.'));
+  }
+
+  function toast(msg) {
+    const c = document.getElementById('toastContainer');
+    const t = document.createElement('div');
+    t.className = 'toast align-items-center text-bg-warning border-0 show mb-2';
+    t.setAttribute('role', 'alert');
+    t.innerHTML = `<div class="d-flex"><div class="toast-body" style="font-size:.8rem">${ea(msg)}</div><button type="button" class="btn-close me-2 m-auto" onclick="this.closest('.toast').remove()"></button></div>`;
+    c.appendChild(t);
+    setTimeout(() => t.remove(), 5000);
+  }
+
+  // ─── Init ─────────────────────────────────────────────────────────────────
+  buildPalette();
+  render();
+  </script>
+</body>
+</html>
